@@ -1,0 +1,1868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real Human ATM Queue Simulation</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0c2461, #1e3799, #4a69bd);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 25px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+        }
+
+        h1 {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            background: linear-gradient(90deg, #ff9a9e, #fad0c4, #fad0c4);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+
+        .subtitle {
+            font-size: 1.3rem;
+            color: #d1d8e0;
+            max-width: 900px;
+            margin: 0 auto;
+            line-height: 1.7;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 3fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 1200px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .simulation-area {
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            min-height: 700px;
+            backdrop-filter: blur(5px);
+        }
+
+        .street-scene {
+            position: relative;
+            width: 100%;
+            height: 620px;
+            background: linear-gradient(to bottom, #0a3d62 0%, #1e5f8e 30%, #2c7cb0 100%);
+            border-radius: 15px;
+            overflow: hidden;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Enhanced Street with more details */
+        .street {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 120px;
+            background: linear-gradient(to right, #2c3e50, #34495e, #2c3e50);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .road-markings {
+            width: 90%;
+            height: 5px;
+            background: repeating-linear-gradient(
+                90deg,
+                transparent,
+                transparent 20px,
+                #f1c40f 20px,
+                #f1c40f 40px
+            );
+            position: relative;
+            animation: roadMove 3s linear infinite;
+        }
+
+        @keyframes roadMove {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-40px); }
+        }
+
+        .sidewalk {
+            position: absolute;
+            bottom: 120px;
+            width: 100%;
+            height: 60px;
+            background: linear-gradient(to right, #7f8c8d, #95a5a6, #7f8c8d);
+            display: flex;
+            align-items: center;
+            padding: 0 50px;
+        }
+
+        .sidewalk-line {
+            width: 100%;
+            height: 2px;
+            background: repeating-linear-gradient(
+                90deg,
+                transparent,
+                transparent 15px,
+                #ecf0f1 15px,
+                #ecf0f1 30px
+            );
+        }
+
+        /* Enhanced ATM with more details */
+        .atm-booth {
+            position: absolute;
+            left: 120px;
+            bottom: 180px;
+            width: 220px;
+            height: 350px;
+            background: linear-gradient(145deg, #2c3e50, #34495e);
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 25px 20px;
+            box-shadow: 
+                0 20px 40px rgba(0, 0, 0, 0.6),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            z-index: 100;
+            border: 3px solid #4a6572;
+            transform: perspective(500px) rotateY(-5deg);
+        }
+
+        .atm-roof {
+            position: absolute;
+            top: -15px;
+            width: 250px;
+            height: 30px;
+            background: #1a252f;
+            border-radius: 10px 10px 0 0;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .atm-screen {
+            width: 170px;
+            height: 120px;
+            background: linear-gradient(145deg, #0a3d62, #1e5f8e);
+            border-radius: 12px;
+            margin-bottom: 20px;
+            padding: 15px;
+            color: #00ff9d;
+            font-family: 'Courier New', monospace;
+            font-size: 15px;
+            overflow: hidden;
+            position: relative;
+            border: 3px solid #1e90ff;
+            box-shadow: 
+                inset 0 0 20px rgba(30, 144, 255, 0.3),
+                0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .screen-glow {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at center, rgba(30, 144, 255, 0.2), transparent 70%);
+            pointer-events: none;
+        }
+
+        .atm-card-slot {
+            width: 70px;
+            height: 10px;
+            background: linear-gradient(to bottom, #7f8c8d, #95a5a6, #7f8c8d);
+            border-radius: 5px;
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.5);
+        }
+
+        .atm-keypad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            width: 150px;
+            margin-bottom: 20px;
+        }
+
+        .atm-key {
+            width: 35px;
+            height: 30px;
+            background: linear-gradient(145deg, #2c3e50, #3a506b);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            color: #ecf0f1;
+            cursor: pointer;
+            border: 1px solid #4a6572;
+            transition: all 0.1s;
+            user-select: none;
+            box-shadow: 0 3px 5px rgba(0, 0, 0, 0.3);
+        }
+
+        .atm-key:hover {
+            background: linear-gradient(145deg, #3498db, #2980b9);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 8px rgba(52, 152, 219, 0.4);
+        }
+
+        .atm-key:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 3px rgba(0, 0, 0, 0.3);
+        }
+
+        .atm-cash-dispenser {
+            width: 120px;
+            height: 30px;
+            background: linear-gradient(to bottom, #95a5a6, #7f8c8d, #95a5a6);
+            border-radius: 6px;
+            margin-top: 10px;
+            position: relative;
+            overflow: hidden;
+            border: 2px solid #5d6d7e;
+        }
+
+        .cash-stack {
+            position: absolute;
+            width: 100px;
+            height: 20px;
+            background: linear-gradient(90deg, #27ae60, #2ecc71, #27ae60);
+            border-radius: 4px;
+            top: 5px;
+            left: 10px;
+            display: none;
+            box-shadow: 0 3px 10px rgba(46, 204, 113, 0.5);
+        }
+
+        /* Queue Area Enhancement */
+        .queue-line {
+            position: absolute;
+            right: 180px;
+            bottom: 180px;
+            width: 300px;
+            height: 450px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 20px;
+            padding-bottom: 20px;
+            z-index: 50;
+        }
+
+        .queue-spot {
+            width: 80px;
+            height: 80px;
+            border: 2px dashed rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            margin-bottom: 10px;
+            position: relative;
+        }
+
+        .queue-spot::after {
+            content: '';
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        /* Real Human Characters */
+        .human {
+            position: absolute;
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 60;
+            cursor: pointer;
+            filter: drop-shadow(0 5px 15px rgba(0, 0, 0, 0.3));
+        }
+
+        .human-body {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .human-head {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            position: relative;
+            z-index: 3;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .human-hair {
+            position: absolute;
+            top: -8px;
+            width: 40px;
+            height: 15px;
+            border-radius: 50% 50% 0 0;
+        }
+
+        .human-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 8px;
+            overflow: hidden;
+        }
+
+        .human-eyes {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 3px;
+        }
+
+        .eye {
+            width: 6px;
+            height: 6px;
+            background: #333;
+            border-radius: 50%;
+        }
+
+        .human-mouth {
+            width: 15px;
+            height: 4px;
+            background: #333;
+            border-radius: 2px;
+            transition: all 0.3s;
+        }
+
+        .human-torso {
+            width: 45px;
+            height: 40px;
+            border-radius: 10px;
+            margin-top: -5px;
+            position: relative;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 11px;
+            font-weight: bold;
+            box-shadow: 0 5px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .human-legs {
+            display: flex;
+            gap: 8px;
+            margin-top: -5px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .leg {
+            width: 12px;
+            height: 30px;
+            border-radius: 5px 5px 0 0;
+        }
+
+        /* Walking Animation */
+        @keyframes walk {
+            0%, 100% { 
+                transform: translateY(0) rotate(0deg);
+            }
+            25% { 
+                transform: translateY(-5px) rotate(2deg);
+            }
+            50% { 
+                transform: translateY(0) rotate(0deg);
+            }
+            75% { 
+                transform: translateY(-3px) rotate(-2deg);
+            }
+        }
+
+        .walking .human-body {
+            animation: walk 0.6s infinite;
+        }
+
+        .walking .human-legs {
+            animation: legWalk 0.6s infinite;
+        }
+
+        @keyframes legWalk {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(5px); }
+        }
+
+        /* Human States */
+        .human.waiting {
+            opacity: 0.9;
+        }
+
+        .human.active {
+            filter: drop-shadow(0 5px 20px rgba(46, 204, 113, 0.5));
+        }
+
+        .human.active .human-torso {
+            background: linear-gradient(145deg, #27ae60, #2ecc71);
+            animation: pulse 2s infinite;
+        }
+
+        .human.done {
+            opacity: 0.7;
+            filter: grayscale(0.5);
+        }
+
+        .human.done .human-torso {
+            background: linear-gradient(145deg, #7f8c8d, #95a5a6);
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        /* Human Emotions */
+        .happy .human-mouth {
+            border-radius: 50% 50% 0 0;
+            height: 8px;
+            background: #e74c3c;
+        }
+
+        .stressed .human-eyes {
+            animation: blink 0.5s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .hurried .human-body {
+            animation: hurriedWalk 0.4s infinite !important;
+        }
+
+        @keyframes hurriedWalk {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            25% { transform: translateY(-8px) rotate(5deg); }
+            75% { transform: translateY(-4px) rotate(-5deg); }
+        }
+
+        /* Speech Bubbles */
+        .speech-bubble {
+            position: absolute;
+            top: -50px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: white;
+            color: #333;
+            padding: 8px 12px;
+            border-radius: 15px;
+            font-size: 12px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            opacity: 0;
+            transition: opacity 0.3s;
+            white-space: nowrap;
+            z-index: 100;
+        }
+
+        .speech-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 8px 8px 0;
+            border-style: solid;
+            border-color: white transparent transparent;
+        }
+
+        .human:hover .speech-bubble {
+            opacity: 1;
+        }
+
+        /* Environment Details */
+        .building {
+            position: absolute;
+            background: linear-gradient(to bottom, #2c3e50, #34495e);
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        .building-1 {
+            width: 150px;
+            height: 300px;
+            right: 50px;
+            bottom: 180px;
+        }
+
+        .building-2 {
+            width: 120px;
+            height: 250px;
+            right: 220px;
+            bottom: 180px;
+        }
+
+        .window {
+            position: absolute;
+            background: #f1c40f;
+            border-radius: 3px;
+        }
+
+        .street-light {
+            position: absolute;
+            width: 12px;
+            height: 120px;
+            background: linear-gradient(to bottom, #e74c3c, #c0392b);
+            bottom: 180px;
+            border-radius: 6px;
+        }
+
+        .light-glow {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            background: radial-gradient(circle, rgba(231, 76, 60, 0.6), transparent 70%);
+            top: -40px;
+            left: -34px;
+            border-radius: 50%;
+            filter: blur(5px);
+        }
+
+        /* Controls Panel */
+        .controls-panel {
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(5px);
+        }
+
+        /* Stats Panel */
+        .stats-panel {
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            margin-top: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(5px);
+        }
+
+        h2 {
+            color: #ff9a9e;
+            margin-bottom: 20px;
+            font-size: 1.8rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .control-group {
+            margin-bottom: 25px;
+        }
+
+        .control-label {
+            display: block;
+            margin-bottom: 10px;
+            color: #d1d8e0;
+            font-weight: 500;
+            font-size: 1rem;
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .slider-value {
+            min-width: 45px;
+            text-align: center;
+            font-weight: bold;
+            color: #00ff9d;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 5px 10px;
+            border-radius: 5px;
+            border: 1px solid rgba(0, 255, 157, 0.3);
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 12px;
+            -webkit-appearance: none;
+            background: linear-gradient(90deg, rgba(255, 154, 158, 0.3), rgba(250, 208, 196, 0.3));
+            border-radius: 6px;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #ff9a9e, #fad0c4);
+            cursor: pointer;
+            border: 3px solid white;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .button-group {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .btn {
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(145deg, #ff9a9e, #fad0c4);
+            color: #2c3e50;
+            box-shadow: 0 5px 15px rgba(255, 154, 158, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(255, 154, 158, 0.6);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(5px);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(255, 255, 255, 0.1);
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 20px;
+            border-radius: 15px;
+            border-left: 5px solid #ff9a9e;
+            transition: transform 0.3s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: #00ff9d;
+            margin-bottom: 8px;
+            text-shadow: 0 2px 10px rgba(0, 255, 157, 0.3);
+        }
+
+        .stat-label {
+            font-size: 1rem;
+            color: #d1d8e0;
+            opacity: 0.9;
+        }
+
+        /* Activity Log */
+        .activity-log {
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 15px;
+            padding: 20px;
+            height: 250px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            line-height: 1.6;
+        }
+
+        .log-entry {
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            color: #a0d2eb;
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+        }
+
+        .log-time {
+            color: #00ff9d;
+            min-width: 80px;
+            font-weight: bold;
+        }
+
+        .log-action {
+            color: #ffffff;
+            flex: 1;
+        }
+
+        .log-icon {
+            color: #ff9a9e;
+            width: 20px;
+        }
+
+        /* Person Details Popup */
+        .person-details {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.95);
+            border-radius: 15px;
+            padding: 25px;
+            width: 300px;
+            z-index: 1000;
+            display: none;
+            border: 2px solid #ff9a9e;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(10px);
+        }
+
+        .details-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            color: #ff9a9e;
+        }
+
+        .details-avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #ff9a9e, #fad0c4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            color: #2c3e50;
+            font-weight: bold;
+        }
+
+        .details-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .detail-item {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 12px;
+            border-radius: 8px;
+            border-left: 3px solid #00ff9d;
+        }
+
+        .detail-label {
+            font-size: 0.9rem;
+            color: #a0d2eb;
+            margin-bottom: 5px;
+        }
+
+        .detail-value {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #ffffff;
+        }
+
+        /* Weather and Time */
+        .environment-info {
+            position: absolute;
+            top: 30px;
+            right: 30px;
+            display: flex;
+            gap: 20px;
+            z-index: 100;
+        }
+
+        .time-display, .weather-display {
+            background: rgba(0, 0, 0, 0.6);
+            padding: 12px 20px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(5px);
+        }
+
+        .time-icon, .weather-icon {
+            font-size: 1.5rem;
+            color: #ff9a9e;
+        }
+
+        /* Night Mode */
+        .night-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 5;
+            display: none;
+            pointer-events: none;
+        }
+
+        .stars {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 3s infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+
+        /* Money Bag Animation */
+        .money-bag {
+            position: absolute;
+            width: 50px;
+            height: 40px;
+            background: linear-gradient(145deg, #f39c12, #e67e22);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            z-index: 50;
+            box-shadow: 0 5px 15px rgba(243, 156, 18, 0.4);
+            display: none;
+        }
+
+        .money-bag::before {
+            content: '';
+            position: absolute;
+            top: -10px;
+            width: 30px;
+            height: 15px;
+            background: #f39c12;
+            border-radius: 50% 50% 0 0;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 1400px) {
+            .street-scene {
+                height: 550px;
+            }
+            .queue-line {
+                right: 150px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2.2rem;
+            }
+            .subtitle {
+                font-size: 1.1rem;
+            }
+            .simulation-area {
+                padding: 15px;
+            }
+            .atm-booth {
+                left: 50%;
+                transform: translateX(-50%) perspective(500px) rotateY(-5deg);
+            }
+        }
+
+        /* Add some decorative elements */
+        .cloud {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            animation: cloudMove 60s linear infinite;
+            z-index: 1;
+        }
+
+        @keyframes cloudMove {
+            0% { transform: translateX(-100px); }
+            100% { transform: translateX(1500px); }
+        }
+
+        .tree {
+            position: absolute;
+            background: #27ae60;
+            border-radius: 50% 50% 40% 40%;
+            z-index: 20;
+        }
+
+        .trunk {
+            position: absolute;
+            background: #8b4513;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-walking"></i> Real Human ATM Queue Simulation</h1>
+            <p class="subtitle">Experience ultra-realistic human behavior with lifelike walking animations, diverse appearances, and natural queue dynamics at an ATM.</p>
+        </header>
+
+        <div class="dashboard">
+            <div class="simulation-area">
+                <div class="environment-info">
+                    <div class="time-display" id="timeDisplay">
+                        <i class="fas fa-clock time-icon"></i>
+                        <span>02:30 PM</span>
+                    </div>
+                    <div class="weather-display" id="weatherDisplay">
+                        <i class="fas fa-sun weather-icon"></i>
+                        <span>Sunny • 24°C</span>
+                    </div>
+                </div>
+                
+                <div class="night-overlay" id="nightOverlay">
+                    <div class="stars" id="stars"></div>
+                </div>
+                
+                <div class="street-scene">
+                    <!-- Buildings -->
+                    <div class="building building-1">
+                        <div class="window" style="width: 20px; height: 30px; top: 40px; left: 20px;"></div>
+                        <div class="window" style="width: 20px; height: 30px; top: 40px; right: 20px;"></div>
+                        <div class="window" style="width: 20px; height: 30px; top: 100px; left: 20px;"></div>
+                        <div class="window" style="width: 20px; height: 30px; top: 100px; right: 20px;"></div>
+                    </div>
+                    
+                    <div class="building building-2">
+                        <div class="window" style="width: 15px; height: 25px; top: 30px; left: 15px;"></div>
+                        <div class="window" style="width: 15px; height: 25px; top: 30px; right: 15px;"></div>
+                    </div>
+                    
+                    <!-- Street Lights -->
+                    <div class="street-light" style="left: 400px;">
+                        <div class="light-glow"></div>
+                    </div>
+                    <div class="street-light" style="left: 700px;">
+                        <div class="light-glow"></div>
+                    </div>
+                    
+                    <!-- ATM Booth -->
+                    <div class="atm-roof"></div>
+                    <div class="atm-booth">
+                        <div class="atm-screen" id="atmScreen">
+                            <div class="screen-glow"></div>
+                            <span>> WELCOME<br>
+                            > INSERT CARD<br>
+                            > &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                        </div>
+                        <div class="atm-card-slot"></div>
+                        <div class="atm-keypad">
+                            <div class="atm-key">1</div>
+                            <div class="atm-key">2</div>
+                            <div class="atm-key">3</div>
+                            <div class="atm-key">4</div>
+                            <div class="atm-key">5</div>
+                            <div class="atm-key">6</div>
+                            <div class="atm-key">7</div>
+                            <div class="atm-key">8</div>
+                            <div class="atm-key">9</div>
+                            <div class="atm-key">C</div>
+                            <div class="atm-key">0</div>
+                            <div class="atm-key">E</div>
+                        </div>
+                        <div class="atm-cash-dispenser">
+                            <div class="cash-stack" id="cashStack"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- Street and Sidewalk -->
+                    <div class="street">
+                        <div class="road-markings"></div>
+                    </div>
+                    <div class="sidewalk">
+                        <div class="sidewalk-line"></div>
+                    </div>
+                    
+                    <!-- Queue Spots -->
+                    <div class="queue-line" id="queueLine">
+                        <div class="queue-spot"></div>
+                        <div class="queue-spot"></div>
+                        <div class="queue-spot"></div>
+                        <div class="queue-spot"></div>
+                        <div class="queue-spot"></div>
+                    </div>
+                    
+                    <!-- Humans will be added here dynamically -->
+                </div>
+            </div>
+            
+            <div class="controls-panel">
+                <h2><i class="fas fa-gamepad"></i> Simulation Controls</h2>
+                
+                <div class="control-group">
+                    <label class="control-label">Human Density</label>
+                    <div class="slider-container">
+                        <input type="range" id="humanDensity" min="3" max="8" value="5">
+                        <span class="slider-value" id="humanDensityValue">5</span>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <label class="control-label">Walking Speed</label>
+                    <div class="slider-container">
+                        <input type="range" id="walkingSpeed" min="1" max="10" value="5">
+                        <span class="slider-value" id="walkingSpeedValue">5</span>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <label class="control-label">Transaction Speed</label>
+                    <div class="slider-container">
+                        <input type="range" id="transactionSpeed" min="1" max="10" value="5">
+                        <span class="slider-value" id="transactionSpeedValue">5</span>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <label class="control-label">Time of Day</label>
+                    <div class="slider-container">
+                        <input type="range" id="timeOfDay" min="0" max="23" value="14">
+                        <span class="slider-value" id="timeOfDayValue">2 PM</span>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <label class="control-label">Human Diversity</label>
+                    <div class="slider-container">
+                        <input type="range" id="diversityLevel" min="1" max="10" value="8">
+                        <span class="slider-value" id="diversityLevelValue">High</span>
+                    </div>
+                </div>
+                
+                <div class="button-group">
+                    <button class="btn btn-primary" id="startBtn">
+                        <i class="fas fa-play-circle"></i> Start Simulation
+                    </button>
+                    <button class="btn btn-secondary" id="pauseBtn">
+                        <i class="fas fa-pause-circle"></i> Pause
+                    </button>
+                    <button class="btn btn-secondary" id="resetBtn">
+                        <i class="fas fa-sync-alt"></i> Reset
+                    </button>
+                    <button class="btn btn-secondary" id="addHumanBtn">
+                        <i class="fas fa-user-plus"></i> Add Human
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="stats-panel">
+            <h2><i class="fas fa-chart-bar"></i> Live Statistics</h2>
+            
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="totalTransactions">0</div>
+                    <div class="stat-label">Total Transactions</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="totalCash">$0</div>
+                    <div class="stat-label">Cash Withdrawn</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="avgWaitTime">0s</div>
+                    <div class="stat-label">Avg Wait Time</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="queueLength">0</div>
+                    <div class="stat-label">Current Queue</div>
+                </div>
+            </div>
+            
+            <h3><i class="fas fa-history"></i> Activity Log</h3>
+            <div class="activity-log" id="activityLog">
+                <div class="log-entry">
+                    <i class="fas fa-info-circle log-icon"></i>
+                    <span class="log-time">[14:30:00]</span>
+                    <span class="log-action">Simulation initialized. Ready to start.</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="person-details" id="personDetails">
+            <div class="details-header">
+                <div class="details-avatar" id="detailAvatar">JD</div>
+                <div>
+                    <h3 id="detailName">John Doe</h3>
+                    <div style="color: #a0d2eb; font-size: 0.9rem;">Customer Details</div>
+                </div>
+            </div>
+            
+            <div class="details-grid">
+                <div class="detail-item">
+                    <div class="detail-label">Age</div>
+                    <div class="detail-value" id="detailAge">30</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Gender</div>
+                    <div class="detail-value" id="detailGender">Male</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Amount</div>
+                    <div class="detail-value" id="detailAmount">$250</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Time</div>
+                    <div class="detail-value" id="detailTime">45s</div>
+                </div>
+                <div class="detail-item" style="grid-column: span 2;">
+                    <div class="detail-label">Emotional State</div>
+                    <div class="detail-value" id="detailEmotion">Patient</div>
+                </div>
+                <div class="detail-item" style="grid-column: span 2;">
+                    <div class="detail-label">Withdrawal Purpose</div>
+                    <div class="detail-value" id="detailPurpose">Shopping</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // DOM Elements
+            const streetScene = document.querySelector('.street-scene');
+            const atmScreen = document.getElementById('atmScreen');
+            const cashStack = document.getElementById('cashStack');
+            const activityLog = document.getElementById('activityLog');
+            const personDetails = document.getElementById('personDetails');
+            const nightOverlay = document.getElementById('nightOverlay');
+            const stars = document.getElementById('stars');
+            const timeDisplay = document.getElementById('timeDisplay');
+            const weatherDisplay = document.getElementById('weatherDisplay');
+            
+            // Control elements
+            const humanDensitySlider = document.getElementById('humanDensity');
+            const humanDensityValue = document.getElementById('humanDensityValue');
+            const walkingSpeedSlider = document.getElementById('walkingSpeed');
+            const walkingSpeedValue = document.getElementById('walkingSpeedValue');
+            const transactionSpeedSlider = document.getElementById('transactionSpeed');
+            const transactionSpeedValue = document.getElementById('transactionSpeedValue');
+            const timeOfDaySlider = document.getElementById('timeOfDay');
+            const timeOfDayValue = document.getElementById('timeOfDayValue');
+            const diversityLevelSlider = document.getElementById('diversityLevel');
+            const diversityLevelValue = document.getElementById('diversityLevelValue');
+            
+            // Button elements
+            const startBtn = document.getElementById('startBtn');
+            const pauseBtn = document.getElementById('pauseBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            const addHumanBtn = document.getElementById('addHumanBtn');
+            
+            // Stats elements
+            const totalTransactions = document.getElementById('totalTransactions');
+            const totalCashElement = document.getElementById('totalCash');
+            const avgWaitTime = document.getElementById('avgWaitTime');
+            const queueLengthElement = document.getElementById('queueLength');
+            
+            // Simulation State
+            let simulationRunning = false;
+            let simulationInterval;
+            let arrivalInterval;
+            let timeOfDay = 14; // 2:00 PM in 24h format
+            let simulationTime = 0;
+            let transactionCount = 0;
+            let totalCashAmount = 0;
+            let transactionTimes = [];
+            let waitTimes = [];
+            
+            // Human Data
+            let humans = [];
+            let nextHumanId = 1;
+            let activeHumanIndex = -1;
+            
+            // Names for random generation
+            const firstNames = {
+                male: ['John', 'Mike', 'David', 'James', 'Robert', 'William', 'Thomas', 'Daniel', 'Matthew', 'Andrew'],
+                female: ['Sarah', 'Emma', 'Lisa', 'Maria', 'Anna', 'Sophia', 'Olivia', 'Emily', 'Chloe', 'Grace']
+            };
+            const lastNames = ['Smith', 'Johnson', 'Williams', 'Brown', 'Jones', 'Garcia', 'Miller', 'Davis', 'Rodriguez', 'Martinez'];
+            
+            // Skin tones
+            const skinTones = [
+                '#FFDBAC', '#F1C27D', '#E0AC69', '#C68642', '#8D5524',
+                '#FFE4C4', '#D2B48C', '#DEB887', '#CD853F', '#A0522D'
+            ];
+            
+            // Hair colors
+            const hairColors = ['#000000', '#3D2B1F', '#654321', '#8B4513', '#D2691E', '#A52A2A', '#C0C0C0', '#FFD700'];
+            
+            // Clothing colors
+            const clothingColors = [
+                '#3498db', '#2ecc71', '#e74c3c', '#9b59b6', '#f1c40f',
+                '#1abc9c', '#d35400', '#34495e', '#e67e22', '#27ae60'
+            ];
+            
+            // Withdrawal purposes
+            const purposes = ['Shopping', 'Bills', 'Emergency', 'Dining', 'Entertainment', 'Travel', 'Healthcare', 'Education', 'Savings', 'Gift'];
+            
+            // Emotional states with walking styles
+            const emotions = [
+                {name: 'Patient', walkStyle: 'normal', speed: 1},
+                {name: 'In a hurry', walkStyle: 'hurried', speed: 1.5},
+                {name: 'Calm', walkStyle: 'normal', speed: 0.9},
+                {name: 'Annoyed', walkStyle: 'normal', speed: 1.1},
+                {name: 'Happy', walkStyle: 'bouncy', speed: 1.2},
+                {name: 'Stressed', walkStyle: 'tense', speed: 1.3},
+                {name: 'Relaxed', walkStyle: 'slow', speed: 0.8},
+                {name: 'Distracted', walkStyle: 'erratic', speed: 0.7}
+            ];
+            
+            // Speech phrases
+            const speechPhrases = {
+                waiting: [
+                    "Hope this line moves fast",
+                    "Need to get to work soon",
+                    "Just a quick withdrawal",
+                    "My phone is almost dead",
+                    "Should've come earlier",
+                    "Hope the ATM has cash"
+                ],
+                active: [
+                    "Entering PIN...",
+                    "Almost done",
+                    "Just a moment",
+                    "Withdrawing cash",
+                    "Processing...",
+                    "Taking my money"
+                ],
+                leaving: [
+                    "Got it, thanks!",
+                    "Finally done",
+                    "Next please",
+                    "All set",
+                    "On my way",
+                    "Bye!"
+                ]
+            };
+            
+            // Initialize simulation
+            function initSimulation() {
+                // Clear existing humans
+                humans.forEach(human => {
+                    if (human.element && human.element.parentNode) {
+                        human.element.parentNode.removeChild(human.element);
+                    }
+                });
+                
+                humans = [];
+                nextHumanId = 1;
+                activeHumanIndex = -1;
+                transactionCount = 0;
+                totalCashAmount = 0;
+                transactionTimes = [];
+                waitTimes = [];
+                
+                // Update stats
+                updateStats();
+                
+                // Add initial humans to queue
+                const humanCount = parseInt(humanDensitySlider.value);
+                for (let i = 0; i < humanCount; i++) {
+                    addHumanToQueue();
+                }
+                
+                // Reset ATM screen
+                atmScreen.innerHTML = `<div class="screen-glow"></div>
+                    <span>> WELCOME<br>
+                    > INSERT CARD<br>
+                    > &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>`;
+                cashStack.style.display = 'none';
+                
+                // Clear activity log
+                activityLog.innerHTML = `<div class="log-entry">
+                    <i class="fas fa-info-circle log-icon"></i>
+                    <span class="log-time">[${getTimeString()}]</span>
+                    <span class="log-action">Simulation started with ${humanCount} people in queue.</span>
+                </div>`;
+                
+                // Update time display
+                updateTimeDisplay();
+                
+                // Create stars for night
+                createStars();
+            }
+            
+            // Add a human to the queue
+            function addHumanToQueue() {
+                const humanId = nextHumanId++;
+                
+                // Randomly determine gender
+                const gender = Math.random() > 0.5 ? 'male' : 'female';
+                const firstName = firstNames[gender][Math.floor(Math.random() * firstNames[gender].length)];
+                const lastName = lastNames[Math.floor(Math.random() * lastNames.length)];
+                const age = Math.floor(Math.random() * 50) + 20;
+                
+                // Random appearance
+                const skinTone = skinTones[Math.floor(Math.random() * skinTones.length)];
+                const hairColor = hairColors[Math.floor(Math.random() * hairColors.length)];
+                const clothingColor = clothingColors[Math.floor(Math.random() * clothingColors.length)];
+                
+                // Transaction details
+                const withdrawalAmount = Math.floor(Math.random() * 950) + 50;
+                const transactionTime = Math.floor(Math.random() * 40) + 20;
+                const purpose = purposes[Math.floor(Math.random() * purposes.length)];
+                const emotion = emotions[Math.floor(Math.random() * emotions.length)];
+                const patience = Math.random();
+                
+                const human = {
+                    id: humanId,
+                    name: `${firstName} ${lastName}`,
+                    gender: gender,
+                    age: age,
+                    skinTone: skinTone,
+                    hairColor: hairColor,
+                    clothingColor: clothingColor,
+                    amount: withdrawalAmount,
+                    transactionTime: transactionTime,
+                    purpose: purpose,
+                    emotion: emotion,
+                    patience: patience,
+                    state: 'waiting',
+                    walkStyle: 'normal',
+                    walkSpeed: 1,
+                    startTime: Date.now(),
+                    waitStart: Date.now(),
+                    waitTime: 0,
+                    element: null,
+                    speechBubble: null,
+                    avatar: firstName.charAt(0) + lastName.charAt(0)
+                };
+                
+                humans.push(human);
+                
+                // Create visual element
+                createHumanElement(human);
+                
+                // Log activity
+                logActivity(`${human.name} joined the queue`);
+                
+                return human;
+            }
+            
+            // Create human visual element with realistic appearance
+            function createHumanElement(human) {
+                const humanDiv = document.createElement('div');
+                humanDiv.className = `human waiting ${human.emotion.name.toLowerCase().replace(' ', '-')}`;
+                humanDiv.id = `human-${human.id}`;
+                
+                // Generate random position in queue area
+                const queueSpots = document.querySelectorAll('.queue-spot');
+                const spotIndex = humans.length - 1;
+                let targetX, targetY;
+                
+                if (spotIndex < queueSpots.length) {
+                    const spotRect = queueSpots[spotIndex].getBoundingClientRect();
+                    const sceneRect = streetScene.getBoundingClientRect();
+                    targetX = spotRect.left - sceneRect.left + spotRect.width / 2;
+                    targetY = spotRect.top - sceneRect.top + spotRect.height / 2;
+                } else {
+                    // Position off screen to the right
+                    targetX = streetScene.offsetWidth + 50;
+                    targetY = 350;
+                }
+                
+                // Start position (entering from right)
+                humanDiv.style.left = `${streetScene.offsetWidth + 50}px`;
+                humanDiv.style.top = `${350}px`;
+                
+                // Create human body
+                const isMale = human.gender === 'male';
+                const hairStyle = isMale ? 'short' : Math.random() > 0.5 ? 'long' : 'short';
+                
+                humanDiv.innerHTML = `
+                    <div class="human-body">
+                        <div class="human-head" style="background: ${human.skinTone}">
+                            <div class="human-hair" style="background: ${human.hairColor}; ${hairStyle === 'long' ? 'height: 25px;' : ''}"></div>
+                            <div class="human-face">
+                                <div class="human-eyes">
+                                    <div class="eye"></div>
+                                    <div class="eye"></div>
+                                </div>
+                                <div class="human-mouth"></div>
+                            </div>
+                        </div>
+                        <div class="human-torso" style="background: ${human.clothingColor}">
+                            $${human.amount}
+                        </div>
+                        <div class="human-legs">
+                            <div class="leg" style="background: ${human.clothingColor}"></div>
+                            <div class="leg" style="background: ${human.clothingColor}"></div>
+                        </div>
+                    </div>
+                    <div class="speech-bubble">${getRandomPhrase('waiting')}</div>
+                `;
+                
+                // Add to scene
+                streetScene.appendChild(humanDiv);
+                human.element = humanDiv;
+                human.speechBubble = humanDiv.querySelector('.speech-bubble');
+                
+                // Add click event for details
+                humanDiv.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    showHumanDetails(human);
+                });
+                
+                // Walk to queue position
+                setTimeout(() => {
+                    humanDiv.classList.add('walking');
+                    humanDiv.style.left = `${targetX - 25}px`;
+                    humanDiv.style.top = `${targetY - 60}px`;
+                    
+                    // Update walking animation based on emotion
+                    if (human.emotion.walkStyle === 'hurried') {
+                        humanDiv.classList.add('hurried');
+                    }
+                    
+                    // Randomly change speech bubble
+                    setInterval(() => {
+                        if (human.state === 'waiting' && Math.random() > 0.7) {
+                            human.speechBubble.textContent = getRandomPhrase('waiting');
+                        }
+                    }, 5000);
+                    
+                }, 500 * (humans.length - 1));
+                
+                return human;
+            }
+            
+            // Get random speech phrase
+            function getRandomPhrase(context) {
+                const phrases = speechPhrases[context];
+                return phrases[Math.floor(Math.random() * phrases.length)];
+            }
+            
+            // Process next human in queue
+            function processNextHuman() {
+                if (humans.length === 0 || activeHumanIndex >= 0) return;
+                
+                // Find first waiting human
+                const nextIndex = humans.findIndex(h => h.state === 'waiting');
+                if (nextIndex === -1) return;
+                
+                const human = humans[nextIndex];
+                activeHumanIndex = nextIndex;
+                human.state = 'active';
+                human.waitTime = Date.now() - human.waitStart;
+                waitTimes.push(human.waitTime / 1000);
+                
+                // Update visual
+                human.element.classList.remove('waiting');
+                human.element.classList.add('active');
+                
+                // Update speech
+                human.speechBubble.textContent = getRandomPhrase('active');
+                
+                logActivity(`${human.name} is walking to the ATM`);
+                
+                // Walk to ATM
+                const atmX = 120 + 110; // ATM position
+                const atmY = 620 - 180 - 60; // ATM standing position
+                
+                human.element.style.left = `${atmX}px`;
+                human.element.style.top = `${atmY}px`;
+                human.element.style.transition = `left 3s ease, top 3s ease`;
+                
+                setTimeout(() => {
+                    // Human reached ATM
+                    human.element.classList.remove('walking');
+                    human.element.style.transition = '';
+                    
+                    // Update ATM screen
+                    atmScreen.innerHTML = `<div class="screen-glow"></div>
+                        <span>> WELCOME ${human.name.split(' ')[0].toUpperCase()}<br>
+                        > PROCESSING...<br>
+                        > PLEASE WAIT</span>`;
+                    
+                    // Simulate transaction time
+                    const speedFactor = 11 - parseInt(transactionSpeedSlider.value);
+                    const adjustedTime = (human.transactionTime * 100) / speedFactor;
+                    
+                    // Show transaction progress
+                    setTimeout(() => {
+                        // Dispense cash
+                        cashStack.style.display = 'block';
+                        cashStack.style.animation = 'cashDispense 0.5s';
+                        
+                        // Update ATM screen
+                        atmScreen.innerHTML = `<div class="screen-glow"></div>
+                            <span>> TRANSACTION<br>
+                            > AMOUNT: $${human.amount}<br>
+                            > PLEASE TAKE CASH</span>`;
+                        
+                        // Update speech
+                        human.speechBubble.textContent = "Got my money!";
+                        
+                        // Update stats
+                        transactionCount++;
+                        totalCashAmount += human.amount;
+                        transactionTimes.push(human.transactionTime);
+                        
+                        logActivity(`${human.name} withdrew $${human.amount}`);
+                        
+                        // After a delay, human leaves
+                        setTimeout(() => {
+                            cashStack.style.display = 'none';
+                            cashStack.style.animation = '';
+                            
+                            // Update human state
+                            human.state = 'done';
+                            human.element.classList.remove('active');
+                            human.element.classList.add('done');
+                            human.speechBubble.textContent = getRandomPhrase('leaving');
+                            
+                            // Update ATM screen
+                            atmScreen.innerHTML = `<div class="screen-glow"></div>
+                                <span>> THANK YOU<br>
+                                > NEXT CUSTOMER<br>
+                                > PLEASE</span>`;
+                            
+                            // Walk off screen
+                            human.element.classList.add('walking');
+                            human.element.style.left = `${-100}px`;
+                            human.element.style.top = `${atmY}px`;
+                            human.element.style.transition = `left 4s ease, opacity 2s`;
+                            human.element.style.opacity = '0';
+                            
+                            // Remove human after leaving
+                            setTimeout(() => {
+                                const index = humans.findIndex(h => h.id === human.id);
+                                if (index > -1) {
+                                    humans.splice(index, 1);
+                                    if (human.element && human.element.parentNode) {
+                                        human.element.parentNode.removeChild(human.element);
+                                    }
+                                    
+                                    // Update active index
+                                    if (activeHumanIndex === index) {
+                                        activeHumanIndex = -1;
+                                    } else if (activeHumanIndex > index) {
+                                        activeHumanIndex--;
+                                    }
+                                }
+                                
+                                updateStats();
+                                
+                                // Process next human if simulation is running
+                                if (simulationRunning) {
+                                    setTimeout(processNextHuman, 2000);
+                                }
+                            }, 4000);
+                            
+                        }, 2000);
+                        
+                    }, adjustedTime);
+                    
+                }, 3000);
+            }
+            
+            // Update statistics display
+            function updateStats() {
+                totalTransactions.textContent = transactionCount;
+                totalCashElement.textContent = `$${totalCashAmount}`;
+                queueLengthElement.textContent = humans.length;
+                
+                // Calculate average wait time
+                if (waitTimes.length > 0) {
+                    const avg = waitTimes.reduce((a, b) => a + b, 0) / waitTimes.length;
+                    avgWaitTime.textContent = `${avg.toFixed(1)}s`;
+                } else {
+                    avgWaitTime.textContent = '0s';
+                }
+            }
+            
+            // Log activity
+            function logActivity(message) {
+                const logEntry = document.createElement('div');
+                logEntry.className = 'log-entry';
+                logEntry.innerHTML = `
+                    <i class="fas fa-user log-icon"></i>
+                    <span class="log-time">[${getTimeString()}]</span>
+                    <span class="log-action">${message}</span>
+                `;
+                
+                activityLog.prepend(logEntry);
+                
+                // Keep only last 15 entries
+                const entries = activityLog.querySelectorAll('.log-entry');
+                if (entries.length > 15) {
+                    entries[entries.length - 1].remove();
+                }
+            }
+            
+            // Get current time string
+            function getTimeString() {
+                const now = new Date();
+                return `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
+            }
+            
+            // Update time display
+            function updateTimeDisplay() {
+                const hour = parseInt(timeOfDaySlider.value);
+                timeOfDay = hour;
+                
+                // Convert to 12-hour format
+                const period = hour >= 12 ? 'PM' : 'AM';
+                const displayHour = hour % 12 || 12;
+                const minute = Math.floor(Math.random() * 60);
+                const timeString = `${displayHour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')} ${period}`;
+                
+                timeDisplay.innerHTML = `<i class="fas fa-clock time-icon"></i><span>${timeString}</span>`;
+                timeOfDayValue.textContent = `${displayHour} ${period}`;
+                
+                // Update day/night mode
+                if (hour >= 19 || hour <= 6) {
+                    nightOverlay.style.display = 'block';
+                    weatherDisplay.innerHTML = `<i class="fas fa-moon weather-icon"></i><span>Night • 18°C</span>`;
+                } else if (hour >= 6 && hour <= 11) {
+                    nightOverlay.style.display = 'none';
+                    weatherDisplay.innerHTML = `<i class="fas fa-sun weather-icon"></i><span>Morning • 22°C</span>`;
+                } else if (hour >= 12 && hour <= 16) {
+                    nightOverlay.style.display = 'none';
+                    weatherDisplay.innerHTML = `<i class="fas fa-sun weather-icon"></i><span>Afternoon • 28°C</span>`;
+                } else {
+                    nightOverlay.style.display = 'none';
+                    weatherDisplay.innerHTML = `<i class="fas fa-cloud-sun weather-icon"></i><span>Evening • 24°C</span>`;
+                }
+            }
+            
+            // Create stars for night mode
+            function createStars() {
+                stars.innerHTML = '';
+                for (let i = 0; i < 50; i++) {
+                    const star = document.createElement('div');
+                    star.className = 'star';
+                    star.style.width = `${Math.random() * 3 + 1}px`;
+                    star.style.height = star.style.width;
+                    star.style.left = `${Math.random() * 100}%`;
+                    star.style.top = `${Math.random() * 100}%`;
+                    star.style.animationDelay = `${Math.random() * 3}s`;
+                    stars.appendChild(star);
+                }
+            }
+            
+            // Show human details popup
+            function showHumanDetails(human) {
+                // Position near the human
+                const humanRect = document.getElementById(`human-${human.id}`).getBoundingClientRect();
+                const containerRect = document.querySelector('.container').getBoundingClientRect();
+                
+                personDetails.style.left = `${humanRect.right - containerRect.left + 10}px`;
+                personDetails.style.top = `${humanRect.top - containerRect.top}px`;
+                personDetails.style.display = 'block';
+                
+                // Update details
+                document.getElementById('detailAvatar').textContent = human.avatar;
+                document.getElementById('detailName').textContent = human.name;
+                document.getElementById('detailAge').textContent = human.age;
+                document.getElementById('detailGender').textContent = human.gender === 'male' ? 'Male' : 'Female';
+                document.getElementById('detailAmount').textContent = `$${human.amount}`;
+                document.getElementById('detailTime').textContent = `${human.transactionTime}s`;
+                document.getElementById('detailEmotion').textContent = human.emotion.name;
+                document.getElementById('detailPurpose').textContent = human.purpose;
+            }
+            
+            // Hide human details
+            document.addEventListener('click', function() {
+                personDetails.style.display = 'none';
+            });
+            
+            // Start simulation
+            function startSimulation() {
+                if (simulationRunning) return;
+                
+                simulationRunning = true;
+                startBtn.disabled = true;
+                pauseBtn.disabled = false;
+                
+                logActivity('Simulation started');
+                
+                // Start processing queue
+                processNextHuman();
+                
+                // Set up interval to add new humans
+                const arrivalRate = (30 - parseInt(humanDensitySlider.value)) * 1000;
+                arrivalInterval = setInterval(() => {
+                    if (humans.length < 8) {
+                        addHumanToQueue();
+                        
+                        // If no one is active, start processing
+                        if (activeHumanIndex === -1) {
+                            processNextHuman();
+                        }
+                    }
+                }, arrivalRate);
+                
+                // Update simulation time
+                simulationInterval = setInterval(() => {
+                    simulationTime++;
+                    
+                    // Randomly change time of day occasionally
+                    if (simulationTime % 40 === 0) {
+                        timeOfDaySlider.value = (parseInt(timeOfDaySlider.value) + 2) % 24;
+                        updateTimeDisplay();
+                    }
+                }, 1000);
+            }
+            
+            // Pause simulation
+            function pauseSimulation() {
+                simulationRunning = false;
+                startBtn.disabled = false;
+                pauseBtn.disabled = true;
+                
+                clearInterval(arrivalInterval);
+                clearInterval(simulationInterval);
+                
+                logActivity('Simulation paused');
+                
+                // Pause all walking animations
+                document.querySelectorAll('.human.walking').forEach(human => {
+                    human.style.animationPlayState = 'paused';
+                });
+            }
+            
+            // Reset simulation
+            function resetSimulation() {
+                pauseSimulation();
+                initSimulation();
+                logActivity('Simulation reset');
+            }
+            
+            // Event Listeners
+            
+            // Slider value updates
+            humanDensitySlider.addEventListener('input', function() {
+                humanDensityValue.textContent = this.value;
+            });
+            
+            walkingSpeedSlider.addEventListener('input', function() {
+                walkingSpeedValue.textContent = this.value;
+                // Update walking speeds of all humans
+                document.querySelectorAll('.human').forEach(human => {
+                    human.style.animationDuration = `${1.5 - (this.value / 20)}s`;
+                });
+            });
+            
+            transactionSpeedSlider.addEventListener('input', function() {
+                transactionSpeedValue.textContent = this.value;
+            });
+            
+            timeOfDaySlider.addEventListener('input', function() {
+                updateTimeDisplay();
+            });
+            
+            diversityLevelSlider.addEventListener('input', function() {
+                const level = parseInt(this.value);
+                diversityLevelValue.textContent = level > 7 ? 'High' : level > 4 ? 'Medium' : 'Low';
+            });
+            
+            // Button events
+            startBtn.addEventListener('click', startSimulation);
+            pauseBtn.addEventListener('click', pauseSimulation);
+            resetBtn.addEventListener('click', resetSimulation);
+            addHumanBtn.addEventListener('click', function() {
+                if (humans.length < 8) {
+                    addHumanToQueue();
+                    
+                    // If simulation is running and no one is active, start processing
+                    if (simulationRunning && activeHumanIndex === -1) {
+                        processNextHuman();
+                    }
+                }
+            });
+            
+            // Initialize simulation
+            initSimulation();
+            
+            // Demo instructions
+            console.log('Real Human ATM Queue Simulation Ready!');
+            console.log('Features:');
+            console.log('1. Ultra-realistic human walking animations');
+            console.log('2. Diverse human appearances (skin tones, hair, clothing)');
+            console.log('3. Emotional states affecting walking styles');
+            console.log('4. Realistic speech bubbles with context-appropriate phrases');
+            console.log('5. Day/Night cycle with weather effects');
+            console.log('6. Detailed human statistics on click');
+            console.log('7. Adjustable simulation parameters');
+        });
+    </script>
+</body>
+</html>
